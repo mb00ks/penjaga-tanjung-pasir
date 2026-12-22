@@ -22,17 +22,20 @@ Sampah yang terlewat di level 1 muncul lagi di level 3.
 | `public/index.html` | Tampilan dan menu |
 | `public/style.css` | Gaya tampilan |
 | `public/js/core.js` | Adegan, air, kontrol, dan suara |
+| `public/js/musik.js` | Lagu latar, disintesis di browser |
 | `public/js/models.js` | Model 3D, daftar sampah, dan jenis wadah |
 | `public/js/ui.js` | Dialog, kartu, dan penyimpanan kemajuan |
 | `public/js/level1.js` sampai `level4.js` | Isi tiap level |
 | `public/js/main.js` | Menu, kuis, dan hasil akhir |
 | `public/vendor/` | Three.js dan font, beserta lisensinya |
+| `tests/` | Uji otomatis lagu latar |
 | `build.py` | Pembuat versi satu file |
 
 ## Mengubah permainan
 
 - `TRASH` dan `CATS` di `models.js`: daftar sampah, wadah yang benar, dan penjelasannya
 - `QUIZ` di `main.js`: soal kuis
+- `LAGU` di `musik.js`: akor, melodi, dan tempo lagu latar
 - `let time` di `level1.js` dan `level3.js`: batas waktu dalam detik
 
 ## Menjalankan
@@ -42,6 +45,10 @@ Buka `public/index.html` di browser. Tidak perlu server.
 Versi satu file untuk dimainkan tanpa internet (hasilnya di `dist/`):
 
     python3 build.py
+
+Uji lagu latar (butuh Node.js):
+
+    node --test tests/*.test.mjs
 
 ## Menayangkan
 

@@ -59,6 +59,6 @@ async function result() {
 let last = performance.now(), slow = 0, fr = 0;
 function step(rt) { readInput(); tickTweens(UI.open && G.level ? 0 : rt); cur.update(UI.open ? 0 : rt, rt); inp.act = false; }
 function loop(now) { requestAnimationFrame(loop); if (!cur) return; const raw = (now - last) / 1000; last = now; const rt = Math.min(.05, raw); step(rt); R.render(cur.scene, cur.cam); if (raw < .5) { slow = slow * .97 + raw * .03; if (++fr > 90 && slow > .03 && PR > .8) { PR = Math.max(.75, PR * .8); fr = 0; slow = .016; resize(); } } }
-window.PTP = { TR: TRASH, get S() { return S; }, get cur() { return cur; }, step, go, finale, UI, G, inp };
+window.PTP = { SND, TR: TRASH, get S() { return S; }, get cur() { return cur; }, step, go, finale, UI, G, inp };
 const boot = () => { document.body.classList.add('rdy'); title(); requestAnimationFrame(loop); };
 (document.fonts?.load ? Promise.race([Promise.all([document.fonts.load('800 40px Poppins'), document.fonts.load('400 16px Poppins')]), new Promise(r => setTimeout(r, 1200))]) : Promise.resolve()).then(boot, boot);

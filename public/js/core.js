@@ -145,6 +145,7 @@ addEventListener('keydown', e => {
   if (KM[e.code] && inp.on) { inp.keys[KM[e.code]] = 1; e.preventDefault(); }
   if (inp.on && !UI.open && ['Space', 'KeyE', 'Enter'].includes(e.code) && !e.repeat) { inp.act = true; e.preventDefault(); }
   if (e.code === 'Escape' && G.level) UI.pause();
+  if (e.code === 'KeyM' && !e.repeat) SND.gantiMusik();
   cur?.key?.(e);
 });
 addEventListener('keyup', e => { if (KM[e.code]) inp.keys[KM[e.code]] = 0; });
@@ -174,18 +175,27 @@ const SND = {
     try {
       const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.out = c.createGain(); this.out.gain.value = this.on ? .5 : 0; this.out.connect(c.destination);
       const n = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.nz = n;
-      this.sea = this.loop(420, .05); this.rain = this.loop(3200, 0); this.next = c.currentTime + .3; this.beat = 0; setInterval(() => this.music(), 200);
+      this.sea = this.loop(420, .05); this.rain = this.loop(3200, 0); setInterval(() => this.musik(), 200);
     } catch (e) { this.ctx = null; }
   },
   loop(freq, vol) { const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.nz; s.loop = true; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol; s.connect(f).connect(g).connect(this.out); s.start(); return g.gain; },
   setRain(v) { if (this.rain) this.rain.setTargetAtTime(v, this.ctx.currentTime, .8); },
   tone(f, t = 0, d = .18, v = .22, type = 'triangle', to) { if (!this.ctx) return; const c = this.ctx, o = c.createOscillator(), g = c.createGain(), s = c.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + d); g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + .008); g.gain.exponentialRampToValueAtTime(.001, s + d); o.connect(g).connect(this.out); o.start(s); o.stop(s + d + .02); },
-  music() { // pola marimba pelan, tangga nada pentatonik
-    if (!this.ctx || this.ctx.state !== 'running' || document.hidden) { if (this.ctx) this.next = this.ctx.currentTime + .2; return; }
-    const sc = [196, 220, 261.6, 293.7, 329.6, 392, 440, 523.3], pt = [2, -1, 4, 5, -1, 4, 2, -1, 1, -1, 3, 4, -1, 3, 1, 0, 2, -1, 4, 6, -1, 5, 4, -1, 3, 2, -1, 1, 2, -1, -1, -1];
-    if (this.next < this.ctx.currentTime) this.next = this.ctx.currentTime + .05;
-    while (this.next < this.ctx.currentTime + .45) { const i = this.beat++ % 32, w = this.next - this.ctx.currentTime; if (pt[i] >= 0) this.tone(sc[pt[i]] * 2, w, .5, .035, 'sine'); if (i % 8 === 0) this.tone(sc[[2, 0, 2, 1][i / 8]] / 2, w, 1.4, .06, 'sine'); this.next += .27; }
+  /* Lagu latar dari musik.js: "menu" di pembuka dan akhir, "main" di level 1 dan 3, "pilah" di level 2 dan 4 */
+  musikOn: true, lagu: {}, putar: null,
+  musik() {
+    if (!this.ctx) return; const c = this.ctx, now = c.currentTime, n = ['menu', 'main', 'pilah', 'main', 'pilah'][G.level], h = this.lagu[n];
+    if (this.putar?.n !== n) {
+      if (this.putar) { const { s, g } = this.putar; g.gain.setTargetAtTime(0, now, .25); s.stop(now + 1.5); this.putar = null; }
+      if (h) { if (!h.buf) { h.buf = c.createBuffer(2, h.kiri.length, h.SR); h.buf.copyToChannel(h.kiri, 0); h.buf.copyToChannel(h.kanan, 1); h.kiri = h.kanan = null; } const s = c.createBufferSource(), g = c.createGain(); s.buffer = h.buf; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.out); s.start(); this.putar = { n, s, g, v: 0 }; }
+    }
+    const v = !this.musikOn ? 0 : (UI.open && G.level ? .18 : .46); if (this.putar && this.putar.v !== v) { this.putar.v = v; this.putar.g.gain.setTargetAtTime(v, now, .25); }
   },
+  gantiMusik() { this.musikOn = !this.musikOn; try { localStorage.setItem('ptp-musik', +this.musikOn); } catch (e) { } this.wake(); this.musik(); musikBtn(); },
   pick() { this.tone(620, 0, .09); this.tone(930, .06, .14); }, good() { [523, 659, 784].forEach((f, i) => this.tone(f, i * .07, .22)); }, bad() { this.tone(230, 0, .22, .18, 'triangle', 150); },
   click() { this.tone(700, 0, .05, .1); }, splash() { this.tone(300, 0, .25, .12, 'sine', 90); }, thunder() { this.tone(70, 0, 1.6, .5, 'sawtooth', 30); }, win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, i * .12, .35, .2)); }
 };
+try { SND.musikOn = localStorage.getItem('ptp-musik') !== '0'; } catch (e) { }
+if (window.MUSIK) (async () => { for (const n of MUSIK.nama) SND.lagu[n] = await MUSIK.olah(n); })().catch(e => console.warn('Lagu latar tidak bisa dibuat', e));
+for (const k of ['pointerup', 'keydown']) addEventListener(k, () => SND.wake(), { once: true });
+document.addEventListener('visibilitychange', () => { if (SND.ctx) document.hidden ? SND.ctx.suspend() : SND.ctx.resume(); });
